@@ -1,0 +1,54 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "All configured Ring accounts are already linked with Two-Way Audio.",
+      "ring_not_configured": "The official Ring integration must be set up before adding Ring Doorbell Two-Way Audio."
+    },
+    "error": {
+      "ring_entry_not_found": "The selected Ring integration entry could not be found."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "include_cameras": "Also include Ring cameras (Stick Up, Floodlight, Spotlight, Indoor)",
+          "ring_entry_id": "Ring account"
+        },
+        "data_description": {
+          "include_cameras": "Enable this if you also want native two-way audio camera entities for compatible Ring cameras in addition to doorbells.",
+          "ring_entry_id": "Select the existing official Ring integration entry whose session should be reused."
+        },
+        "description": "Reuses the active authentication session of your existing Ring integration ({account}) without requiring a separate login or 2FA code.",
+        "title": "Set up Ring Doorbell Two-Way Audio"
+      }
+    }
+  },
+  "entity": {
+    "camera": {
+      "two_way_audio": {
+        "name": "Two-Way Audio"
+      }
+    }
+  },
+  "exceptions": {
+    "ring_not_configured": {
+      "message": "The official Ring integration is not configured."
+    },
+    "ring_not_ready": {
+      "message": "The official Ring integration is not loaded yet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "include_cameras": "Also include Ring cameras (Stick Up, Floodlight, Spotlight, Indoor)"
+        },
+        "data_description": {
+          "include_cameras": "When enabled, compatible Ring cameras are exposed alongside Ring doorbells."
+        },
+        "description": "Configure which Ring video devices receive native WebRTC two-way audio camera entities.",
+        "title": "Ring Doorbell Two-Way Audio Options"
+      }
+    }
+  }
+}

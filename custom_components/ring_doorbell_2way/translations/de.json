@@ -1,0 +1,54 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Alle eingerichteten Ring-Konten sind bereits mit Zwei-Wege-Audio verknüpft.",
+      "ring_not_configured": "Die offizielle Ring-Integration muss zuerst eingerichtet sein, bevor Ring Doorbell Two-Way Audio hinzugefügt werden kann."
+    },
+    "error": {
+      "ring_entry_not_found": "Der ausgewählte Eintrag der offiziellen Ring-Integration wurde nicht gefunden."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "include_cameras": "Auch Ring-Kameras einbinden (Stick Up, Floodlight, Spotlight, Indoor)",
+          "ring_entry_id": "Ring-Konto"
+        },
+        "data_description": {
+          "include_cameras": "Aktivieren, um zusätzlich zu Türklingeln auch kompatible Ring-Kameras mit nativem Zwei-Wege-Audio bereitzustellen.",
+          "ring_entry_id": "Wähle den bestehenden Eintrag der offiziellen Ring-Integration, dessen Sitzung wiederverwendet werden soll."
+        },
+        "description": "Verwendet die bestehende Authentifizierung deiner offiziellen Ring-Integration ({account}) ohne erneute Anmeldung oder 2FA-Eingabe.",
+        "title": "Ring Doorbell Zwei-Wege-Audio einrichten"
+      }
+    }
+  },
+  "entity": {
+    "camera": {
+      "two_way_audio": {
+        "name": "Zwei-Wege-Audio"
+      }
+    }
+  },
+  "exceptions": {
+    "ring_not_configured": {
+      "message": "Die offizielle Ring-Integration ist nicht konfiguriert."
+    },
+    "ring_not_ready": {
+      "message": "Die offizielle Ring-Integration ist noch nicht geladen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "include_cameras": "Auch Ring-Kameras einbinden (Stick Up, Floodlight, Spotlight, Indoor)"
+        },
+        "data_description": {
+          "include_cameras": "Wenn aktiviert, werden neben Ring-Türklingeln auch kompatible Ring-Kameras als Zwei-Wege-Audio-Kamera angelegt."
+        },
+        "description": "Lege fest, für welche Ring-Videogeräte native WebRTC-Kamera-Entitäten mit Zwei-Wege-Audio erstellt werden.",
+        "title": "Ring Doorbell Zwei-Wege-Audio Optionen"
+      }
+    }
+  }
+}
