@@ -1,59 +1,78 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/dark_logo.png">
+    <source media="(prefers-color-scheme: light)" srcset="brand/logo.png">
+    <img src="brand/logo.png" alt="Ring Doorbell Two-Way Audio" width="480">
+  </picture>
+</p>
+
 # Ring Doorbell Two-Way Audio (`ring_doorbell_2way`)
 
-Custom-Integration für **Home Assistant Core 2026.11+**, die Live-Video und **natives bidirektionales Zwei-Wege-Audio (`Two-Way Audio`)** für Ring Doorbells (und optional kompatible Ring-Kameras) über Home Assistants eingebaute WebRTC-Kamera-Schnittstelle bereitstellt — **ohne eigene Lovelace-Karte** und **ohne erneuten Ring-Login / 2FA**.
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
+[![GitHub Release](https://img.shields.io/github/v/release/vitals5/ring_doorbell_2way)](https://github.com/vitals5/ring_doorbell_2way/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![Validate Integration](https://github.com/vitals5/ring_doorbell_2way/actions/workflows/validate.yml/badge.svg)](https://github.com/vitals5/ring_doorbell_2way/actions/workflows/validate.yml)
+
+A Home Assistant custom integration for **Home Assistant Core 2026.11+** that provides live video and **native bidirectional Two-Way Audio** for Ring Doorbells (and optionally compatible Ring cameras) using Home Assistant's built-in WebRTC camera interface — **no custom Lovelace card required** and **no separate Ring login or 2FA prompt**.
 
 ---
 
-## Funktionsweise & Architektur
+## How It Works
 
-* **Wiederverwendung der bestehenden Ring-Session:** Dockt direkt an `runtime_data` (`RingData`) der offiziellen Home Assistant `ring`-Integration an. Es werden keine separaten Zugangsdaten gespeichert.
-* **Native HA 2026.11 Two-Way-Audio-Integration:** Jede erkannte Ring Doorbell erhält eine `CameraEntity` mit `CameraEntityFeature.STREAM` und `CameraEntityCapabilities(two_way_audio=True)`. Dadurch blendet der native Home-Assistant-Live-Player unter HTTPS den integrierten Mikrofon-Button ein.
-* **Direktes WebRTC-Signaling & SDP-Normalisierung:** Verwaltet `RingWebRtcStream`-Sessions sauber pro `session_id`, beendet veraltete/hängende Streams vor dem Aufbau einer neuen Session, schützt vor dem `python-ring-doorbell`-Self-Await-Deadlock beim serverseitigen Schließen und normalisiert Multi-Section-SDP-Antworten (`m=audio` + `m=video`) strikt nach RFC 3264.
-* **Konfliktfreie Snapshots:** Während ein Live-WebRTC-Stream aktiv ist, liefert `async_camera_image` das gecachte Standbild zurück, statt mit einer parallelen Ring-Sitzung zu kollidieren.
+* **Reuses Your Existing Ring Session:** Hooks directly into `runtime_data` (`RingData`) of Home Assistant's official `ring` integration. No duplicate credentials or tokens are stored.
+* **Native HA 2026.11 Two-Way Audio Support:** Each discovered Ring Doorbell gets a dedicated `Camera` entity declaring `CameraEntityFeature.STREAM` and `CameraEntityCapabilities(two_way_audio=True)`. When viewed over HTTPS with Home Assistant Labs Two-Way Audio enabled, the built-in Home Assistant live player automatically displays the native microphone button.
+* **Direct WebRTC Signaling & RFC 3264 SDP Normalization:** Manages `RingWebRtcStream` sessions cleanly per `session_id`, closes stale/hanging sessions on the same device before opening a new one, guards against `python-ring-doorbell`'s server-close self-await deadlock, and normalizes multi-section SDP answers (`m=audio` + `m=video`) per RFC 3264.
+* **Conflict-Free Snapshots:** While a WebRTC live stream is active, `async_camera_image` serves the cached still image instead of opening a competing Ring session.
 
 ---
 
-## Voraussetzungen
+## Prerequisites
 
-1. **Home Assistant Core 2026.11 oder neuer** (erforderlich für `CameraEntityCapabilities(two_way_audio=True)` und das Labs-Feature).
-2. **Offizielle `ring`-Integration eingerichtet und aktiv** (*Einstellungen → Geräte & Dienste → Ring*).
-3. **Home Assistant Labs „Two-way audio“ aktivieren:**
-   * Navigiere zu **Einstellungen → System → Labs** und aktiviere **Two-way audio** (`camera.two_way_audio`).
-4. **HTTPS im Browser / in der Companion App:**
-   * Browser blockieren den Mikrofonzugriff (`navigator.mediaDevices.getUserMedia`) auf unverschlüsselten `http://`-Seiten (außer `localhost`). Rufe Home Assistant zwingend über **HTTPS** auf (z. B. Nabu Casa, Reverse Proxy mit gültigem TLS-Zertifikat).
+1. **Home Assistant Core 2026.11 or newer** (required for `CameraEntityCapabilities(two_way_audio=True)` and native frontend talkback controls).
+2. **Official `ring` integration configured and loaded** (*Settings → Devices & Services → Ring*).
+3. **Enable Home Assistant Labs "Two-way audio":**
+   * Go to **Settings → System → Labs** and enable **Two-way audio** (`camera.two_way_audio`).
+4. **HTTPS in your browser / Companion App:**
+   * Modern browsers block microphone capture (`navigator.mediaDevices.getUserMedia`) over unencrypted `http://` connections (except `localhost`). Access Home Assistant over **HTTPS** (e.g., Nabu Casa or a TLS reverse proxy).
 
 ---
 
 ## Installation
 
-### Option 1: HACS (empfohlen)
+### Via HACS (Recommended)
 
-1. Öffne **HACS → Integrationen → Menü (⋮) → Benutzerdefinierte Repositories**.
-2. Füge die Repository-URL als Typ **Integration** hinzu.
-3. Suche nach **Ring Doorbell Two-Way Audio**, installiere die Integration und starte Home Assistant neu.
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vitals5&repository=ring_doorbell_2way&category=integration)
 
-### Option 2: Manuelle Installation
+1. Click the **My Home Assistant** badge above, or open **HACS → Integrations → Menu (⋮) → Custom repositories**.
+2. Add the repository URL:
+   ```text
+   https://github.com/vitals5/ring_doorbell_2way
+   ```
+3. Select category **Integration**, click **Add**, download **Ring Doorbell Two-Way Audio**, and **restart Home Assistant**.
 
-1. Kopiere das Verzeichnis `custom_components/ring_doorbell_2way` in das Verzeichnis `<config>/custom_components/ring_doorbell_2way` deiner Home-Assistant-Instanz.
-2. Starte Home Assistant vollständig neu.
+### Manual Installation
 
----
-
-## Einrichtung & Konfiguration
-
-1. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen**.
-2. Suche nach **Ring Doorbell Two-Way Audio** (`ring_doorbell_2way`).
-3. Falls noch keine offizielle `ring`-Integration eingerichtet ist, bricht der Flow mit einem klaren Hinweis ab.
-4. Bestätige das verknüpfte Ring-Konto. Optional kannst du **Auch Ring-Kameras einbinden** (`include_cameras`) aktivieren, um neben Doorbells auch Stick Up / Floodlight / Spotlight / Indoor Cams einzubinden.
-5. Diese Option lässt sich jederzeit nachträglich unter **Konfigurieren** (Options Flow) ändern; die Integration lädt sich danach automatisch neu.
+1. Download the latest archive from the [Releases](https://github.com/vitals5/ring_doorbell_2way/releases) page.
+2. Copy `custom_components/ring_doorbell_2way` into your Home Assistant `<config>/custom_components/ring_doorbell_2way` directory.
+3. **Restart Home Assistant**.
 
 ---
 
-## Diagnose & Troubleshooting
+## Configuration & Options
 
-### Debug-Logging aktivieren
+1. Navigate to **Settings → Devices & Services → Add Integration**.
+2. Search for **Ring Doorbell Two-Way Audio**.
+3. If the official `ring` integration is not set up yet, the flow aborts with a clear message.
+4. Confirm the Ring account to link. Optionally enable **Also include Ring cameras (`include_cameras`)** to expose Stick Up, Floodlight, Spotlight, and Indoor cameras alongside Ring Doorbells.
+5. You can toggle `include_cameras` anytime later via **Configure** (Options Flow); the integration automatically reloads afterward.
 
-Füge in deiner `configuration.yaml` folgenden Abschnitt hinzu und starte Home Assistant neu (oder rufe `logger.set_level` über die Entwicklerwerkzeuge auf):
+---
+
+## Diagnostics & Troubleshooting
+
+### Enabling Debug Logging
+
+Add the following to your `configuration.yaml` (or call the `logger.set_level` action from Developer Tools):
 
 ```yaml
 logger:
@@ -63,26 +82,25 @@ logger:
     ring_doorbell.webrtcstream: debug
 ```
 
-### SDP-Aushandlung & `a=sendrecv` im Log prüfen
+### Inspecting SDP Negotiation & `a=sendrecv`
 
-Beim Öffnen eines Live-Streams mit aktiviertem Mikrofon protokolliert `custom_components.ring_doorbell_2way` sowohl die kompakte Media-Zusammenfassung als auch die vollständigen SDP-Payloads:
+When starting a live stream with the microphone active, `custom_components.ring_doorbell_2way` logs both concise media summaries and full SDP payloads:
 
-1. **Browser-Offer prüfen:** Suche nach:
+1. **Check the browser Offer SDP:** Look for:
    * `WebRTC offer received for ...: audio(mid=0, dir=sendrecv, codecs=opus/48000/2,...); video(...)`
-   * Achte darauf, dass im `m=audio`-Abschnitt **`dir=sendrecv`** (`a=sendrecv`) steht und ein Ring-kompatibler Audio-Codec (**`opus`**, **`PCMU`** oder **`PCMA`**) angeboten wird. Steht dort `dir=recvonly`, hat der Browser keinen aktiven Mikrofon-Uplink mitgeschickt (z. B. Mikrofon noch nicht aktiviert oder fehlende Berechtigung).
-2. **Ring-Answer prüfen:** Suche nach:
-   * `Raw Ring SDP answer for ...: ...`
-   * Prüfe im `Full raw answer SDP`, welche Richtung (`a=sendrecv`, `a=sendonly`, `a=recvonly`) und welchen Codec Ring für `m=audio` zurückliefert.
-   * Wenn Ring auf ein `a=sendrecv`-Audio-Offer nur `a=sendonly` oder `a=inactive` antwortet, protokolliert die Integration eine eindeutige Warnung (`SDP negotiation (...): Ring answered m=audio ... with direction=... instead of sendrecv`), inklusive der angebotenen und akzeptierten Codecs — ohne das Answer-SDP künstlich zu verfälschen.
-   * Korrigiert das Log `SDP normalization (...): m=video (...): rewrote a=sendrecv -> a=sendonly for recvonly offer`, greift der integrierte RFC-3264-Workaround für den Multi-Section-Bug in `python-ring-doorbell`.
+   * Verify `m=audio` reports `dir=sendrecv` (`a=sendrecv`) and lists Ring-compatible codecs (`opus`, `PCMU`, or `PCMA`). If `dir=recvonly` appears, the browser did not request an uplink microphone track (microphone muted or permission denied).
+2. **Check Ring's Answer SDP:** Look for:
+   * `Raw Ring SDP answer for ...: ...` and `Full raw answer SDP`
+   * Verify Ring accepted `m=audio` with `a=sendrecv`. If Ring downgrades audio to `a=sendonly` or `a=inactive`, the integration logs a clear warning (`Ring answered m=audio ... with direction=... instead of sendrecv`) including the offered and accepted codecs without forging `sendrecv`.
+   * If you see `SDP normalization (...): m=video (...): rewrote a=sendrecv -> a=sendonly for recvonly offer`, the built-in RFC 3264 multi-section fix is actively resolving the upstream `python-ring-doorbell` regex iterator bug.
 
-### Häufige Probleme
+### Common Issues
 
-* **Kein Mikrofon-Button im Home-Assistant-Player sichtbar:**
-  * Prüfe, ob Home Assistant über **HTTPS** geöffnet ist.
-  * Prüfe unter **Einstellungen → System → Labs**, ob **Two-way audio** aktiviert ist.
-  * Stelle sicher, dass du die Kamera-Entität von `ring_doorbell_2way` (Suffix *Zwei-Wege-Audio* / *Two-Way Audio*) und nicht die ältere `last_recording`-Entität öffnest.
-* **Video startet nicht oder friert nach vorherigem Stream ein:**
-  * Ring-Doorbells erlauben nur eine begrenzte Anzahl gleichzeitiger Live-Sessions. Die Integration schließt vorhandene Sessions desselben Geräts vor dem Start einer neuen automatisch. Prüfe im Debug-Log auf `Ring closed WebRTC session` oder Timeouts (`ring_timeout`).
-* **Authentifizierungsfehler (`authentication_failed`):**
-  * Die Integration stößt automatisch den Reauth-Flow deiner offiziellen `ring`-Integration an. Melde dich dort neu an; danach stehen auch alle `ring_doorbell_2way`-Kameras wieder bereit.
+* **Microphone button is missing in the Home Assistant player:**
+  * Confirm you are accessing Home Assistant over **HTTPS**.
+  * Confirm **Two-way audio** is enabled under **Settings → System → Labs**.
+  * Make sure you opened the `ring_doorbell_2way` camera entity (*Two-Way Audio*) rather than the official `ring` `last_recording` entity.
+* **Stream fails to start or hangs after a previous view:**
+  * Ring doorbells allow only a limited number of concurrent live sessions. This integration automatically closes any existing session on the device before starting a new one. Check debug logs for `Ring closed WebRTC session` or `ring_timeout`.
+* **Authentication error (`authentication_failed`):**
+  * The integration automatically triggers the official `ring` integration's re-authentication flow. Re-authenticate there and your two-way audio cameras will resume working.

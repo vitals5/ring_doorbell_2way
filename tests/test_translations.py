@@ -1,4 +1,4 @@
-"""Validation tests for integration metadata and translation files."""
+"""Validation tests for integration metadata, brand assets, and translations."""
 
 from __future__ import annotations
 
@@ -7,8 +7,20 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parent.parent
 INTEGRATION_DIR = ROOT / "custom_components" / "ring_doorbell_2way"
+EXPECTED_BRAND_FILES: dict[str, tuple[int, int]] = {
+    "icon.png": (256, 256),
+    "icon@2x.png": (512, 512),
+    "dark_icon.png": (256, 256),
+    "dark_icon@2x.png": (512, 512),
+    "logo.png": (760, 180),
+    "logo@2x.png": (1520, 360),
+    "dark_logo.png": (760, 180),
+    "dark_logo@2x.png": (1520, 360),
+}
 
 
 def _collect_key_paths(data: dict[str, Any], prefix: str = "") -> set[str]:
@@ -23,13 +35,24 @@ def _collect_key_paths(data: dict[str, Any], prefix: str = "") -> set[str]:
 
 
 class TestMetadataAndTranslations(unittest.TestCase):
-    """Validate manifest.json, hacs.json, strings.json, and translations."""
+    """Validate manifest.json, hacs.json, brand assets, strings.json, and translations."""
 
     def test_manifest_and_hacs_json(self) -> None:
-        """Manifest and HACS JSON contain required Home Assistant 2026.11 metadata."""
+        """Manifest satisfies Hassfest ordering and HACS JSON contains required fields."""
         manifest = json.loads((INTEGRATION_DIR / "manifest.json").read_text(encoding="utf-8"))
+        keys = list(manifest.keys())
+        self.assertGreaterEqual(len(keys), 2)
+        self.assertEqual(keys[:2], ["domain", "name"])
+        self.assertEqual(keys[2:], sorted(keys[2:]))
+
         self.assertEqual(manifest["domain"], "ring_doorbell_2way")
         self.assertTrue(manifest["config_flow"])
+        self.assertEqual(manifest["codeowners"], ["@vitals5"])
+        self.assertEqual(manifest["documentation"], "https://github.com/vitals5/ring_doorbell_2way")
+        self.assertEqual(
+            manifest["issue_tracker"],
+            "https://github.com/vitals5/ring_doorbell_2way/issues",
+        )
         self.assertIn("ring", manifest["dependencies"])
         self.assertTrue(manifest["version"])
         self.assertIn("ring-doorbell>=0.9.14", manifest["requirements"])
@@ -53,6 +76,23 @@ class TestMetadataAndTranslations(unittest.TestCase):
 
         self.assertEqual(_collect_key_paths(strings), _collect_key_paths(en))
         self.assertEqual(_collect_key_paths(strings), _collect_key_paths(de))
+
+    def test_brand_assets_complete_and_valid(self) -> None:
+        """All 8 HA/HACS brand PNGs exist identically in root and integration brand dirs."""
+        root_brand = ROOT / "brand"
+        comp_brand = INTEGRATION_DIR / "brand"
+
+        for filename, expected_size in EXPECTED_BRAND_FILES.items():
+            root_path = root_brand / filename
+            comp_path = comp_brand / filename
+            self.assertTrue(root_path.is_file(), f"Missing {root_path}")
+            self.assertTrue(comp_path.is_file(), f"Missing {comp_path}")
+            self.assertEqual(root_path.read_bytes(), comp_path.read_bytes())
+
+            with Image.open(comp_path) as img:
+                self.assertEqual(img.format, "PNG")
+                self.assertEqual(img.mode, "RGBA")
+                self.assertEqual(img.size, expected_size)
 
 
 if __name__ == "__main__":
