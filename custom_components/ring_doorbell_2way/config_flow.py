@@ -72,11 +72,7 @@ class RingDoorbellTwoWayConfigFlow(ConfigFlow, domain=DOMAIN):
                 include_cameras = bool(
                     user_input.get(CONF_INCLUDE_CAMERAS, DEFAULT_INCLUDE_CAMERAS)
                 )
-                title = (
-                    f"Ring Two-Way Audio ({ring_entry.title})"
-                    if ring_entry.title
-                    else "Ring Doorbell Two-Way Audio"
-                )
+                title = ring_entry.title or "Ring"
                 return self.async_create_entry(
                     title=title,
                     data={CONF_RING_ENTRY_ID: ring_entry.entry_id},

@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryError,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+)
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
@@ -35,6 +40,7 @@ class RingTwoWayRuntimeData:
     ring_api: Ring
     devices_coordinator: DataUpdateCoordinator[RingDevices]
     include_cameras: bool
+    exception_translations: dict[str, str] = field(default_factory=dict)
 
 
 type RingTwoWayConfigEntry = ConfigEntry[RingTwoWayRuntimeData]
@@ -129,12 +135,22 @@ async def async_setup_entry(
         include_cameras,
     )
 
+    language = getattr(getattr(hass, "config", None), "language", None) or "en"
+    exception_translations: dict[str, str] = {}
+    try:
+        exception_translations = await async_get_translations(
+            hass, language, "exceptions", {DOMAIN}
+        )
+    except (HomeAssistantError, OSError, ValueError) as err:
+        _LOGGER.debug("Failed loading %s exception translations: %s", DOMAIN, err)
+
     entry.runtime_data = RingTwoWayRuntimeData(
         ring_entry_id=ring_entry.entry_id,
         ring_entry=ring_entry,
         ring_api=ring_api,
         devices_coordinator=devices_coordinator,
         include_cameras=include_cameras,
+        exception_translations=exception_translations,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

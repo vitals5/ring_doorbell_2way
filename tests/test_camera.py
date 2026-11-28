@@ -178,6 +178,7 @@ class TestCameraEntity(unittest.IsolatedAsyncioTestCase):
     async def test_capabilities_offer_candidate_and_close_lifecycle(self) -> None:
         """Camera declares STREAM + two_way_audio, normalizes answer, and closes cleanly."""
         cam = self._make_camera()
+        self.assertEqual(cam._attr_translation_key, "live_2_way")
         self.assertEqual(cam.supported_features, CameraEntityFeature.STREAM)
         self.assertEqual(
             cam.camera_entity_capabilities,
@@ -337,6 +338,43 @@ class TestCameraEntity(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(messages[0], WebRTCError)
         assert isinstance(messages[0], WebRTCError)
         self.assertEqual(messages[0].code, "webrtc_answer_timeout")
+
+    async def test_localized_webrtc_error_messages_en_and_de(self) -> None:
+        """WebRTC runtime errors resolve in English and German according to HA language."""
+        cam = self._make_camera()
+        self.hass.config.language = "de"
+        de_messages: list[object] = []
+        _FakeRingWebRtcStream.generate_error = RingTimeout("timeout")
+
+        with patch(
+            "custom_components.ring_doorbell_2way.camera.RingWebRtcStream",
+            _FakeRingWebRtcStream,
+        ):
+            await cam.async_handle_async_webrtc_offer(
+                OFFER_SDP, "sess-de", de_messages.append
+            )
+
+        assert isinstance(de_messages[0], WebRTCError)
+        self.assertEqual(
+            de_messages[0].message,
+            "Zeitüberschreitung beim Warten auf die Ring-WebRTC-Signalisierung.",
+        )
+
+        self.hass.config.language = "en"
+        en_messages: list[object] = []
+        with patch(
+            "custom_components.ring_doorbell_2way.camera.RingWebRtcStream",
+            _FakeRingWebRtcStream,
+        ):
+            await cam.async_handle_async_webrtc_offer(
+                OFFER_SDP, "sess-en", en_messages.append
+            )
+
+        assert isinstance(en_messages[0], WebRTCError)
+        self.assertEqual(
+            en_messages[0].message,
+            "Timed out waiting for Ring WebRTC signaling.",
+        )
 
     async def test_snapshot_cache_and_skip_during_active_stream(self) -> None:
         """Snapshots are cached and skipped while a WebRTC stream is active."""

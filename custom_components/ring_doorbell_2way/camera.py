@@ -22,6 +22,7 @@ from homeassistant.components.camera import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -129,7 +130,7 @@ class RingDoorbellTwoWayCamera(
     """Native WebRTC Camera entity with full-duplex two-way audio for Ring devices."""
 
     _attr_has_entity_name = True
-    _attr_translation_key = "two_way_audio"
+    _attr_translation_key = "live_2_way"
     _attr_brand = "Ring"
     _attr_supported_features = CameraEntityFeature.STREAM
     _attr_camera_entity_capabilities = CameraEntityCapabilities(two_way_audio=True)
@@ -149,7 +150,9 @@ class RingDoorbellTwoWayCamera(
         self._device_api_id: int = device.device_api_id
         self._ring_api: Ring = runtime_data.ring_api
         self._ring_entry = runtime_data.ring_entry
+        self._exception_translations: dict[str, str] = runtime_data.exception_translations
 
+        # Keep the existing unique_id format so upgrades preserve entity registry entries.
         self._attr_unique_id = f"{DOMAIN}_{device.device_api_id}_two_way_audio"
         self._attr_model = device.model
         self._attr_device_info = DeviceInfo(
@@ -376,7 +379,10 @@ class RingDoorbellTwoWayCamera(
                     return
                 session.error_sent = True
                 error_code = str(ring_msg.error_code)
-                error_msg = ring_msg.error_message or "Ring closed the WebRTC session."
+                error_msg = ring_msg.error_message or self._translate_error(
+                    "webrtc_session_closed",
+                    "Ring closed the WebRTC session.",
+                )
                 _LOGGER.warning(
                     "Ring closed WebRTC session %s for %s (code=%s): %s",
                     session_id,
@@ -483,6 +489,26 @@ class RingDoorbellTwoWayCamera(
         session_holder.append(session)
         return session
 
+    def _translate_error(self, key: str, default: str, **placeholders: object) -> str:
+        """Resolve a localized WebRTC error message for the active HA language."""
+        translation_key = f"component.{DOMAIN}.exceptions.{key}.message"
+        template: str | None = None
+        if self.hass is not None:
+            language = getattr(getattr(self.hass, "config", None), "language", None) or "en"
+            cached = async_get_cached_translations(
+                self.hass, language, "exceptions", DOMAIN
+            )
+            template = cached.get(translation_key)
+        if not template:
+            template = self._exception_translations.get(translation_key)
+        message_template = template or default
+        if not placeholders:
+            return message_template
+        try:
+            return message_template.format(**placeholders)
+        except (KeyError, ValueError):
+            return default.format(**placeholders)
+
     def _emit_offer_error(self, session: _WebRTCSession, err: Exception) -> None:
         """Translate a Ring/network exception into a WebRTCError for the frontend."""
         if session.error_sent or session.closed_by_client:
@@ -501,7 +527,10 @@ class RingDoorbellTwoWayCamera(
             session.send_message(
                 WebRTCError(
                     "authentication_failed",
-                    "Ring authentication failed. Please re-authenticate the Ring integration.",
+                    self._translate_error(
+                        "authentication_failed",
+                        "Ring authentication failed. Please re-authenticate the Ring integration.",
+                    ),
                 )
             )
         elif isinstance(unwrapped, (RingTimeout, TimeoutError)):
@@ -514,7 +543,10 @@ class RingDoorbellTwoWayCamera(
             session.send_message(
                 WebRTCError(
                     "ring_timeout",
-                    "Timed out waiting for Ring WebRTC signaling.",
+                    self._translate_error(
+                        "ring_timeout",
+                        "Timed out waiting for Ring WebRTC signaling.",
+                    ),
                 )
             )
         elif isinstance(unwrapped, RingError):
@@ -525,7 +557,14 @@ class RingDoorbellTwoWayCamera(
                 unwrapped,
             )
             session.send_message(
-                WebRTCError("ring_error", f"Ring WebRTC error: {unwrapped}")
+                WebRTCError(
+                    "ring_error",
+                    self._translate_error(
+                        "ring_error",
+                        "Ring WebRTC error: {error}",
+                        error=unwrapped,
+                    ),
+                )
             )
         elif isinstance(unwrapped, OSError):
             _LOGGER.warning(
@@ -537,7 +576,11 @@ class RingDoorbellTwoWayCamera(
             session.send_message(
                 WebRTCError(
                     "connection_error",
-                    f"Network error connecting to Ring WebRTC: {unwrapped}",
+                    self._translate_error(
+                        "connection_error",
+                        "Network error connecting to Ring WebRTC: {error}",
+                        error=unwrapped,
+                    ),
                 )
             )
         else:
@@ -549,7 +592,11 @@ class RingDoorbellTwoWayCamera(
             session.send_message(
                 WebRTCError(
                     "webrtc_offer_failed",
-                    f"Unexpected error starting Ring WebRTC stream: {err}",
+                    self._translate_error(
+                        "webrtc_offer_failed",
+                        "Unexpected error starting Ring WebRTC stream: {error}",
+                        error=err,
+                    ),
                 )
             )
 
@@ -661,7 +708,10 @@ class RingDoorbellTwoWayCamera(
             session.send_message(
                 WebRTCError(
                     "webrtc_answer_timeout",
-                    "Timed out waiting for SDP answer from Ring.",
+                    self._translate_error(
+                        "webrtc_answer_timeout",
+                        "Timed out waiting for SDP answer from Ring.",
+                    ),
                 )
             )
 

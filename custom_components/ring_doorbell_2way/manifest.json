@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/vitals5/ring_doorbell_2way/issues",
   "loggers": ["ring_doorbell"],
   "requirements": ["ring-doorbell>=0.9.14"],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

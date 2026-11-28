@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 import types
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import IntFlag, StrEnum
+from pathlib import Path
 from typing import Any
 
 
@@ -196,6 +198,7 @@ def install_stubs() -> None:
     ha_dr = types.ModuleType("homeassistant.helpers.device_registry")
     ha_ep = types.ModuleType("homeassistant.helpers.entity_platform")
     ha_sel = types.ModuleType("homeassistant.helpers.selector")
+    ha_tr = types.ModuleType("homeassistant.helpers.translation")
     ha_uc = types.ModuleType("homeassistant.helpers.update_coordinator")
     ha_components = types.ModuleType("homeassistant.components")
     ha_camera = types.ModuleType("homeassistant.components.camera")
@@ -244,6 +247,7 @@ def install_stubs() -> None:
     class HomeAssistant:
         def __init__(self) -> None:
             self.data: dict[str, Any] = {}
+            self.config = types.SimpleNamespace(language="en")
             self.config_entries = _ConfigEntriesManager()
             self.tasks: list[asyncio.Task[Any]] = []
 
@@ -451,6 +455,61 @@ def install_stubs() -> None:
         async def async_will_remove_from_hass(self) -> None:
             return None
 
+    def _load_component_translations(
+        language: str, category: str, components: set[str] | None
+    ) -> dict[str, str]:
+        if components is not None and "ring_doorbell_2way" not in components:
+            return {}
+        base_dir = (
+            Path(__file__).resolve().parent.parent
+            / "custom_components"
+            / "ring_doorbell_2way"
+        )
+        lang_file = base_dir / "translations" / f"{language}.json"
+        if not lang_file.is_file():
+            lang_file = base_dir / "strings.json"
+        if not lang_file.is_file():
+            return {}
+        data = json.loads(lang_file.read_text(encoding="utf-8"))
+        section = data.get(category)
+        if not isinstance(section, dict):
+            return {}
+
+        flattened: dict[str, str] = {}
+
+        def _walk(node: dict[str, Any], prefix: str) -> None:
+            for key, value in node.items():
+                full_key = f"{prefix}.{key}"
+                if isinstance(value, dict):
+                    _walk(value, full_key)
+                elif isinstance(value, str):
+                    flattened[full_key] = value
+
+        _walk(section, f"component.ring_doorbell_2way.{category}")
+        return flattened
+
+    async def async_get_translations(
+        hass: HomeAssistant,
+        language: str,
+        category: str,
+        integrations: Any = None,
+        config_flow: bool | None = None,
+    ) -> dict[str, str]:
+        components = set(integrations) if integrations is not None else None
+        return _load_component_translations(language, category, components)
+
+    def async_get_cached_translations(
+        hass: HomeAssistant,
+        language: str,
+        category: str,
+        integration: str | None = None,
+    ) -> dict[str, str]:
+        components = {integration} if integration else None
+        return _load_component_translations(language, category, components)
+
+    ha_tr.async_get_translations = async_get_translations  # type: ignore[attr-defined]
+    ha_tr.async_get_cached_translations = async_get_cached_translations  # type: ignore[attr-defined]
+
     ha_uc.DataUpdateCoordinator = DataUpdateCoordinator  # type: ignore[attr-defined]
     ha_uc.CoordinatorEntity = CoordinatorEntity  # type: ignore[attr-defined]
 
@@ -533,6 +592,7 @@ def install_stubs() -> None:
     sys.modules["homeassistant.helpers.device_registry"] = ha_dr
     sys.modules["homeassistant.helpers.entity_platform"] = ha_ep
     sys.modules["homeassistant.helpers.selector"] = ha_sel
+    sys.modules["homeassistant.helpers.translation"] = ha_tr
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_uc
     sys.modules["homeassistant.components"] = ha_components
     sys.modules["homeassistant.components.camera"] = ha_camera

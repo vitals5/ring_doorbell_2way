@@ -20,6 +20,7 @@ A Home Assistant custom integration for **Home Assistant Core 2026.11+** that pr
 ## How It Works
 
 * **Reuses Your Existing Ring Session:** Hooks directly into `runtime_data` (`RingData`) of Home Assistant's official `ring` integration. No duplicate credentials or tokens are stored.
+* **Multilingual UI (English & German):** Entity names (`Live 2-Way` / `Live 2-Wege`), config & options flows, state attributes, and runtime WebRTC error messages automatically adapt to your Home Assistant language.
 * **Native HA 2026.11 Two-Way Audio Support:** Each discovered Ring Doorbell gets a dedicated `Camera` entity declaring `CameraEntityFeature.STREAM` and `CameraEntityCapabilities(two_way_audio=True)`. When viewed over HTTPS with Home Assistant Labs Two-Way Audio enabled, the built-in Home Assistant live player automatically displays the native microphone button.
 * **Direct WebRTC Signaling & RFC 3264 SDP Normalization:** Manages `RingWebRtcStream` sessions cleanly per `session_id`, closes stale/hanging sessions on the same device before opening a new one, guards against `python-ring-doorbell`'s server-close self-await deadlock, and normalizes multi-section SDP answers (`m=audio` + `m=video`) per RFC 3264.
 * **Conflict-Free Snapshots:** While a WebRTC live stream is active, `async_camera_image` serves the cached still image instead of opening a competing Ring session.
@@ -99,7 +100,7 @@ When starting a live stream with the microphone active, `custom_components.ring_
 * **Microphone button is missing in the Home Assistant player:**
   * Confirm you are accessing Home Assistant over **HTTPS**.
   * Confirm **Two-way audio** is enabled under **Settings → System → Labs**.
-  * Make sure you opened the `ring_doorbell_2way` camera entity (*Two-Way Audio*) rather than the official `ring` `last_recording` entity.
+  * Make sure you opened the `ring_doorbell_2way` camera entity (*Live 2-Way* / *Live 2-Wege*) rather than the official `ring` `last_recording` entity.
 * **Stream fails to start or hangs after a previous view:**
   * Ring doorbells allow only a limited number of concurrent live sessions. This integration automatically closes any existing session on the device before starting a new one. Check debug logs for `Ring closed WebRTC session` or `ring_timeout`.
 * **Authentication error (`authentication_failed`):**

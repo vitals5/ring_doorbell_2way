@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
+import struct
 import unittest
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
-
 ROOT = Path(__file__).resolve().parent.parent
 INTEGRATION_DIR = ROOT / "custom_components" / "ring_doorbell_2way"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 EXPECTED_BRAND_FILES: dict[str, tuple[int, int]] = {
     "icon.png": (256, 256),
     "icon@2x.png": (512, 512),
@@ -21,6 +21,14 @@ EXPECTED_BRAND_FILES: dict[str, tuple[int, int]] = {
     "dark_logo.png": (760, 180),
     "dark_logo@2x.png": (1520, 360),
 }
+
+
+def _read_png_header(data: bytes) -> tuple[int, int, int]:
+    """Parse ``(width, height, color_type)`` from a PNG IHDR chunk without Pillow."""
+    if not data.startswith(PNG_SIGNATURE) or len(data) < 26 or data[12:16] != b"IHDR":
+        raise AssertionError("Invalid PNG header")
+    width, height, _bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
+    return width, height, color_type
 
 
 def _collect_key_paths(data: dict[str, Any], prefix: str = "") -> set[str]:
@@ -54,7 +62,7 @@ class TestMetadataAndTranslations(unittest.TestCase):
             "https://github.com/vitals5/ring_doorbell_2way/issues",
         )
         self.assertIn("ring", manifest["dependencies"])
-        self.assertTrue(manifest["version"])
+        self.assertEqual(manifest["version"], "1.1.0")
         self.assertIn("ring-doorbell>=0.9.14", manifest["requirements"])
 
         hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
@@ -62,7 +70,7 @@ class TestMetadataAndTranslations(unittest.TestCase):
         self.assertTrue(hacs["render_readme"])
 
     def test_translations_parity_and_no_core_placeholders(self) -> None:
-        """strings.json, en.json, and de.json share identical keys without [%key:]."""
+        """strings.json, en.json, and de.json share identical keys and localized entity names."""
         strings_raw = (INTEGRATION_DIR / "strings.json").read_text(encoding="utf-8")
         en_raw = (INTEGRATION_DIR / "translations" / "en.json").read_text(encoding="utf-8")
         de_raw = (INTEGRATION_DIR / "translations" / "de.json").read_text(encoding="utf-8")
@@ -76,6 +84,9 @@ class TestMetadataAndTranslations(unittest.TestCase):
 
         self.assertEqual(_collect_key_paths(strings), _collect_key_paths(en))
         self.assertEqual(_collect_key_paths(strings), _collect_key_paths(de))
+        self.assertEqual(strings["entity"]["camera"]["live_2_way"]["name"], "Live 2-Way")
+        self.assertEqual(en["entity"]["camera"]["live_2_way"]["name"], "Live 2-Way")
+        self.assertEqual(de["entity"]["camera"]["live_2_way"]["name"], "Live 2-Wege")
 
     def test_brand_assets_complete_and_valid(self) -> None:
         """All 8 HA/HACS brand PNGs exist identically in root and integration brand dirs."""
@@ -87,12 +98,12 @@ class TestMetadataAndTranslations(unittest.TestCase):
             comp_path = comp_brand / filename
             self.assertTrue(root_path.is_file(), f"Missing {root_path}")
             self.assertTrue(comp_path.is_file(), f"Missing {comp_path}")
-            self.assertEqual(root_path.read_bytes(), comp_path.read_bytes())
+            raw_bytes = comp_path.read_bytes()
+            self.assertEqual(root_path.read_bytes(), raw_bytes)
 
-            with Image.open(comp_path) as img:
-                self.assertEqual(img.format, "PNG")
-                self.assertEqual(img.mode, "RGBA")
-                self.assertEqual(img.size, expected_size)
+            width, height, color_type = _read_png_header(raw_bytes)
+            self.assertEqual((width, height), expected_size)
+            self.assertEqual(color_type, 6)  # RGBA
 
 
 if __name__ == "__main__":

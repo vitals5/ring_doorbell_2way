@@ -99,7 +99,7 @@ class TestConfigFlow(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(created["type"], "create_entry")
         self.assertEqual(created["data"], {CONF_RING_ENTRY_ID: "ring_b"})
-        self.assertIn("Home B", created["title"])
+        self.assertEqual(created["title"], "Home B")
 
         # Direct duplicate check via unique_id abort guard.
         hass.config_entries.add(

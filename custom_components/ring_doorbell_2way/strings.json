@@ -24,17 +24,52 @@
   },
   "entity": {
     "camera": {
-      "two_way_audio": {
-        "name": "Two-Way Audio"
+      "live_2_way": {
+        "name": "Live 2-Way",
+        "state_attributes": {
+          "active_webrtc_sessions": {
+            "name": "Active WebRTC sessions"
+          },
+          "device_api_id": {
+            "name": "Device API ID"
+          },
+          "device_kind": {
+            "name": "Device kind"
+          },
+          "two_way_audio": {
+            "name": "Two-way audio"
+          }
+        }
       }
     }
   },
   "exceptions": {
+    "authentication_failed": {
+      "message": "Ring authentication failed. Please re-authenticate the Ring integration."
+    },
+    "connection_error": {
+      "message": "Network error connecting to Ring WebRTC: {error}"
+    },
+    "ring_error": {
+      "message": "Ring WebRTC error: {error}"
+    },
     "ring_not_configured": {
       "message": "The official Ring integration is not configured."
     },
     "ring_not_ready": {
       "message": "The official Ring integration is not loaded yet."
+    },
+    "ring_timeout": {
+      "message": "Timed out waiting for Ring WebRTC signaling."
+    },
+    "webrtc_answer_timeout": {
+      "message": "Timed out waiting for SDP answer from Ring."
+    },
+    "webrtc_offer_failed": {
+      "message": "Unexpected error starting Ring WebRTC stream: {error}"
+    },
+    "webrtc_session_closed": {
+      "message": "Ring closed the WebRTC session."
     }
   },
   "options": {

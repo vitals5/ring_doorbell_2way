@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-28
+
+### Changed
+- Renamed camera entity translation key to `live_2_way` (`Live 2-Way` in English, `Live 2-Wege` in German) while keeping the existing entity `unique_id` for seamless upgrades.
+- Made config entry title language-neutral (reusing the linked official Ring entry title).
+- Updated `tests/test_translations.py` to validate PNG headers using Python's standard library (`struct`) instead of `Pillow` so GitHub Actions CI passes out of the box.
+
+### Added
+- Full English and German localization for camera entity names, entity state attributes, and localized runtime WebRTC error messages (`exceptions`).
+
 ## [1.0.0] - 2026-11-28
 
 ### Added
