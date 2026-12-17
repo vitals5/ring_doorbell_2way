@@ -62,7 +62,7 @@ class TestMetadataAndTranslations(unittest.TestCase):
             "https://github.com/vitals5/ring_doorbell_2way/issues",
         )
         self.assertIn("ring", manifest["dependencies"])
-        self.assertEqual(manifest["version"], "1.1.0")
+        self.assertEqual(manifest["version"], "1.1.1")
         self.assertIn("ring-doorbell>=0.9.14", manifest["requirements"])
 
         hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
