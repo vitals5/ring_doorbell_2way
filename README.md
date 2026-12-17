@@ -8,7 +8,7 @@
 
 # Ring Doorbell Two-Way Audio (`ring_doorbell_2way`)
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/default)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vitals5&repository=ring_doorbell_2way&category=integration)
 [![GitHub Release](https://img.shields.io/github/v/release/vitals5/ring_doorbell_2way)](https://github.com/vitals5/ring_doorbell_2way/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Validate Integration](https://github.com/vitals5/ring_doorbell_2way/actions/workflows/validate.yml/badge.svg)](https://github.com/vitals5/ring_doorbell_2way/actions/workflows/validate.yml)
@@ -40,16 +40,16 @@ A Home Assistant custom integration for **Home Assistant Core 2026.11+** that pr
 
 ## Installation
 
-### Via HACS (Recommended)
+### Via Home Assistant Marketplace (Recommended)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=vitals5&repository=ring_doorbell_2way&category=integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=vitals5&repository=ring_doorbell_2way&category=integration)
 
-1. Click the **My Home Assistant** badge above, or open **HACS → Integrations → Menu (⋮) → Custom repositories**.
-2. Add the repository URL:
+1. Click the **My Home Assistant** badge above, or open **Settings → Marketplace** in Home Assistant and select **Add from link** (custom repository).
+2. Enter the repository URL:
    ```text
    https://github.com/vitals5/ring_doorbell_2way
    ```
-3. Select category **Integration**, click **Add**, download **Ring Doorbell Two-Way Audio**, and **restart Home Assistant**.
+3. Select category **Integration** (if prompted), click **Install**, and **restart Home Assistant**.
 
 ### Manual Installation
 
